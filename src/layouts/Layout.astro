@@ -9,6 +9,23 @@ import { getLangFromUrl } from '../i18n/utils';
 interface Props {
   title?: string;
   description?: string;
+  image?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  type?: "website" | "article";
+  noindex?: boolean;
+  nofollow?: boolean;
+  keywords?: string[];
+  languageAlternates?: { href: string; hrefLang: string }[];
+  article?: {
+    publishedTime: string;
+    modifiedTime?: string;
+    authors?: string[];
+    section?: string;
+    tags?: string[];
+  };
+  structuredData?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const lang = getLangFromUrl(Astro.url);
@@ -19,85 +36,206 @@ if (!profileEntry) {
 }
 const profile = profileEntry?.data;
 
-const { 
-  title = profile ? `${profile.name} — ${profile.role} and ${profile.subRole}` : "Agung Bahtiar — Software engineer and system admin", 
-  description = profile?.tagline || "Backend systems, automated server architectures and clean web applications, from Go code to Linux infrastructure."
+const {
+  title = profile ? `${profile.name} — ${profile.role} & ${profile.subRole}` : "Agung Bahtiar — Software Engineer & Network Engineer",
+  description = profile?.tagline || "Software & network engineer in Banyuwangi. Building Svelte, Astro, and Hono apps alongside L2/L3 routing on MikroTik, Huawei, and Juniper.",
+  image,
+  imageAlt,
+  imageWidth,
+  imageHeight,
+  type = "website",
+  noindex = false,
+  nofollow = false,
+  keywords = [],
+  languageAlternates,
+  article,
+  structuredData,
 } = Astro.props;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site || Astro.url);
-const logoURL = new URL("/logo/logo-dark.png", Astro.url).toString();
+const siteUrl = Astro.site ?? Astro.url;
+const canonicalURL = new URL(Astro.url.pathname, siteUrl).toString();
+const defaultImagePath = "/logo/logo-dark.png";
+const isDefaultImage = !image;
+const resolvedImage = image ?? defaultImagePath;
+const ogImageURL = new URL(resolvedImage, siteUrl).toString();
+const resolvedImageWidth = imageWidth ?? (isDefaultImage ? 626 : undefined);
+const resolvedImageHeight = imageHeight ?? (isDefaultImage ? 165 : undefined);
+const resolvedImageType = isDefaultImage ? "image/png" : undefined;
+const resolvedImageAlt = imageAlt ?? `${title} — ${profile?.name || "Agung Bahtiar"}`;
 
-// JSON-LD Structured Data to tell Google search engines exactly who you are
+function extractTwitterHandle(url?: string): string | undefined {
+  if (!url) return undefined;
+  try {
+    const pathname = new URL(url).pathname.replace(/\/+$/, "");
+    const handle = pathname.split("/").filter(Boolean).pop();
+    if (!handle) return undefined;
+    return handle.startsWith("@") ? handle : `@${handle}`;
+  } catch {
+    return url.startsWith("@") ? url : undefined;
+  }
+}
+
+const twitterHandle = extractTwitterHandle(profile?.twitter);
+
+const ogLocaleMap: Record<string, string> = {
+  en: "en_US",
+  id: "id_ID",
+};
+const ogLocale = ogLocaleMap[lang] ?? "en_US";
+const localeAlternate = (languageAlternates ?? [])
+  .map((alt) => alt.hrefLang)
+  .filter((hl) => hl !== "x-default" && hl !== lang)
+  .map((hl) => ogLocaleMap[hl])
+  .filter((v): v is string => Boolean(v));
+
+const defaultKeywords =
+  lang === "id"
+    ? [
+        "Agung Bahtiar",
+        "0xAb",
+        "Software Engineer Indonesia",
+        "Network Engineer Indonesia",
+        "System Administrator Linux",
+        "Agung Bahtiar Banyuwangi",
+        "Politeknik Negeri Banyuwangi",
+        "Poliwangi",
+        "MikroTik",
+        "Huawei",
+        "Juniper",
+        "Svelte",
+        "Astro",
+        "Hono",
+        "Debian",
+        "Docker",
+      ]
+    : [
+        "Agung Bahtiar",
+        "0xAb",
+        "Software Engineer",
+        "Network Engineer",
+        "Linux System Administrator",
+        "Banyuwangi",
+        "Politeknik Negeri Banyuwangi",
+        "Poliwangi",
+        "MikroTik",
+        "Huawei",
+        "Juniper",
+        "Svelte",
+        "Astro",
+        "Hono",
+        "Debian",
+        "Docker",
+      ];
+
+const mergedKeywords = Array.from(new Set([...keywords, ...defaultKeywords]));
+
 const personSchema = {
-  "@context": "https://schema.org",
   "@type": "Person",
-  "name": profile?.name || "Agung Bahtiar",
-  "alternateName": "0xAb",
-  "url": Astro.site?.toString() || "https://0xab.my.id",
-  "image": new URL("/logo/logo-dark.png", Astro.site || Astro.url).toString(),
-  "sameAs": [
+  name: profile?.name || "Agung Bahtiar",
+  alternateName: "0xAb",
+  url: siteUrl.toString(),
+  image: new URL(defaultImagePath, siteUrl).toString(),
+  sameAs: [
     profile?.twitter,
     profile?.linkedin,
-    profile?.github
+    profile?.github,
   ].filter(Boolean),
-  "jobTitle": profile ? `${profile.role} & ${profile.subRole}` : "Software Engineer & System Administrator",
-  "description": description,
-  "address": {
+  jobTitle: profile ? `${profile.role} & ${profile.subRole}` : "Software Engineer & Network Engineer",
+  description,
+  address: {
     "@type": "PostalAddress",
-    "addressLocality": "Banyuwangi",
-    "addressRegion": "Jawa Timur",
-    "addressCountry": "ID"
+    addressLocality: "Banyuwangi",
+    addressRegion: "Jawa Timur",
+    addressCountry: "ID",
   },
-  "alumniOf": {
+  alumniOf: {
     "@type": "EducationalOrganization",
-    "name": "Politeknik Negeri Banyuwangi",
-    "alternateName": "Poliwangi"
-  }
+    name: "Politeknik Negeri Banyuwangi",
+    alternateName: "Poliwangi",
+  },
+};
+
+const websiteSchema = {
+  "@type": "WebSite",
+  name: "0xAb — Agung Bahtiar",
+  url: siteUrl.toString(),
+  inLanguage: lang,
+};
+
+const extraSchemas = Array.isArray(structuredData)
+  ? structuredData
+  : structuredData
+    ? [structuredData]
+    : [];
+
+const jsonLdGraph = {
+  "@context": "https://schema.org",
+  "@graph": [personSchema, websiteSchema, ...extraSchemas],
 };
 ---
 
 <!doctype html>
 <html lang={lang}>
   <head>
-    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    
+
     <SEO
+      charset="utf-8"
       title={title}
       description={description}
-      canonical={canonicalURL.toString()}
+      canonical={canonicalURL}
+      noindex={noindex}
+      nofollow={nofollow}
+      languageAlternates={languageAlternates && languageAlternates.length > 0 ? languageAlternates : undefined}
       openGraph={{
         basic: {
-          title: title,
-          type: "website",
-          image: logoURL,
-          url: Astro.url.toString(),
-        }
+          title,
+          type,
+          image: ogImageURL,
+          url: canonicalURL,
+        },
+        optional: {
+          description,
+          locale: ogLocale,
+          ...(localeAlternate.length > 0 ? { localeAlternate } : {}),
+          siteName: "0xAb — Agung Bahtiar",
+        },
+        image: {
+          url: ogImageURL,
+          secureUrl: ogImageURL,
+          alt: resolvedImageAlt,
+          ...(resolvedImageWidth ? { width: resolvedImageWidth } : {}),
+          ...(resolvedImageHeight ? { height: resolvedImageHeight } : {}),
+          ...(resolvedImageType ? { type: resolvedImageType } : {}),
+        },
+        ...(type === "article" && article ? { article } : {}),
       }}
       twitter={{
         card: "summary_large_image",
-        title: title,
-        description: description,
-        image: logoURL,
+        ...(twitterHandle ? { site: twitterHandle, creator: twitterHandle } : {}),
+        title,
+        description,
+        image: ogImageURL,
+        imageAlt: resolvedImageAlt,
       }}
       extend={{
         meta: [
           { name: "generator", content: Astro.generator },
-          { name: "author", content: "Agung Bahtiar" },
-          { 
-            name: "keywords", 
-            content: "Agung Bahtiar, 0xAb, Agung Bahtiar Poliwangi, Agung Bahtiar Banyuwangi, Agung Bahtiar Laros, Politeknik Negeri Banyuwangi, Poliwangi, Banyuwangi, Agung Bahtiar Portfolio, Agung Bahtiar Software Engineer, Agung Bahtiar SysAdmin, Software Engineer Indonesia, System Administrator Indonesia, DevOps, Linux System Administrator, Web Developer" 
-          }
+          { name: "author", content: profile?.name || "Agung Bahtiar" },
+          { name: "keywords", content: mergedKeywords.join(", ") },
+          { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" },
+          { name: "theme-color", content: "#0a0a0a", media: "(prefers-color-scheme: dark)" },
         ],
         link: [
           { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-          { rel: "icon", href: "/favicon.ico" }
-        ]
+          { rel: "icon", href: "/favicon.ico" },
+          { rel: "sitemap", href: "/sitemap-index.xml" },
+        ],
       }}
     />
 
     <!-- JSON-LD Structured Data for Search Engine Optimization -->
-    <script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLdGraph)} />
 
     <!-- Theme Initialization Script (Avoids Flash of Unstyled Content) -->
     <script is:inline>

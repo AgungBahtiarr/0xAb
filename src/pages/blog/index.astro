@@ -14,9 +14,52 @@ const allPosts = await getCollection('blog', ({ data, id }) => {
 });
 
 const posts = allPosts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+
+const siteUrl = Astro.site ?? Astro.url;
+const pageTitle = "Blog // 0xAb - Agung Bahtiar";
+const pageDescription = "Writing about backend engineering, automation, system administration, and modern web development.";
+const pageUrl = new URL('/blog/', siteUrl).toString();
+
+const languageAlternates = [
+  { hrefLang: 'en', href: new URL('/blog/', siteUrl).toString() },
+  { hrefLang: 'id', href: new URL('/id/blog/', siteUrl).toString() },
+  { hrefLang: 'x-default', href: new URL('/blog/', siteUrl).toString() },
+];
+
+const blogStructuredData = [
+  {
+    "@type": "Blog",
+    name: pageTitle,
+    description: pageDescription,
+    url: pageUrl,
+    inLanguage: lang,
+  },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: new URL('/', siteUrl).toString(),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Blog",
+        item: pageUrl,
+      },
+    ],
+  },
+];
 ---
 
-<Layout title="Blog // 0xAb - Agung Bahtiar" description="Writing about backend engineering, automation, system administration, and modern web development.">
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  languageAlternates={languageAlternates}
+  structuredData={blogStructuredData}
+>
   <Header />
   
   <main id="top">

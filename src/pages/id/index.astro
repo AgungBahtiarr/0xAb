@@ -8,9 +8,16 @@ import Projects from '../../components/Projects.astro';
 import Console from '../../components/Console.astro';
 import Contact from '../../components/Contact.astro';
 import Footer from '../../components/Footer.astro';
+
+const siteUrl = Astro.site ?? Astro.url;
+const languageAlternates = [
+  { hrefLang: 'en', href: new URL('/', siteUrl).toString() },
+  { hrefLang: 'id', href: new URL('/id/', siteUrl).toString() },
+  { hrefLang: 'x-default', href: new URL('/', siteUrl).toString() },
+];
 ---
 
-<Layout>
+<Layout languageAlternates={languageAlternates}>
   <Header />
   <main id="top">
     <Hero />

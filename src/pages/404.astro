@@ -1,0 +1,52 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout
+  title="404 — Page Not Found // 0xAb"
+  description="The requested page could not be found."
+  noindex
+  nofollow
+>
+  <Header />
+
+  <main id="top">
+    <section class="wrap row not-found">
+      <aside>
+        <span class="cap">Error 404</span>
+      </aside>
+      <div>
+        <h1 class="not-found-title">Page not found</h1>
+        <p class="mute not-found-desc">
+          The page you are looking for does not exist or has been moved.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="/">Back to home</a>
+          <a class="btn btn--secondary" href="/blog">Read blog</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .not-found {
+    min-height: calc(100svh - 180px);
+    align-items: center;
+  }
+  .not-found-title {
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  .not-found-desc {
+    max-width: 56ch;
+    margin-bottom: 28px;
+  }
+</style>

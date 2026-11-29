@@ -6,15 +6,22 @@ import Footer from '../../../components/Footer.astro';
 import { getLangFromUrl, useTranslations, useTranslatedPath } from '../../../i18n/utils';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog');
+  const posts = await getCollection('blog', ({ data }) => data.draft !== true);
   const indonesianPosts = posts.filter(post => post.id.startsWith('id/'));
-  return indonesianPosts.map(post => ({
-    params: { id: post.id.replace(/^id\//, '') },
-    props: { post },
-  }));
+  const englishSlugs = new Set(
+    posts.filter(post => post.id.startsWith('en/')).map(post => post.id.replace(/^en\//, ''))
+  );
+
+  return indonesianPosts.map(post => {
+    const slug = post.id.replace(/^id\//, '');
+    return {
+      params: { id: slug },
+      props: { post, slug, hasAlternate: englishSlugs.has(slug) },
+    };
+  });
 }
 
-const { post } = Astro.props;
+const { post, slug, hasAlternate } = Astro.props;
 const { Content } = await render(post);
 
 const lang = getLangFromUrl(Astro.url);
@@ -22,9 +29,89 @@ const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 
 const formattedDate = post.data.pubDate.toISOString().slice(0, 10);
+const publishedTime = post.data.pubDate.toISOString();
+const modifiedTime = post.data.updatedDate?.toISOString();
+
+const siteUrl = Astro.site ?? Astro.url;
+const postUrl = new URL(`/id/blog/${slug}/`, siteUrl).toString();
+const postImageUrl = new URL(post.data.image || '/logo/logo-dark.png', siteUrl).toString();
+
+const languageAlternates = hasAlternate
+  ? [
+      { hrefLang: 'en', href: new URL(`/blog/${slug}/`, siteUrl).toString() },
+      { hrefLang: 'id', href: new URL(`/id/blog/${slug}/`, siteUrl).toString() },
+      { hrefLang: 'x-default', href: new URL(`/blog/${slug}/`, siteUrl).toString() },
+    ]
+  : undefined;
+
+const postStructuredData = [
+  {
+    "@type": "BlogPosting",
+    headline: post.data.title,
+    description: post.data.description,
+    datePublished: publishedTime,
+    ...(modifiedTime ? { dateModified: modifiedTime } : {}),
+    author: {
+      "@type": "Person",
+      name: "Agung Bahtiar",
+      url: siteUrl.toString(),
+    },
+    publisher: {
+      "@type": "Person",
+      name: "Agung Bahtiar",
+      url: siteUrl.toString(),
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": postUrl,
+    },
+    keywords: post.data.tags.join(', '),
+    inLanguage: lang,
+    image: postImageUrl,
+  },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Beranda",
+        item: new URL('/id/', siteUrl).toString(),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Blog",
+        item: new URL('/id/blog/', siteUrl).toString(),
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: post.data.title,
+        item: postUrl,
+      },
+    ],
+  },
+];
 ---
 
-<Layout title={`${post.data.title} // Blog 0xAb`} description={post.data.description}>
+<Layout
+  title={`${post.data.title} // Blog 0xAb`}
+  description={post.data.description}
+  type="article"
+  image={post.data.image}
+  imageAlt={post.data.imageAlt}
+  keywords={post.data.tags}
+  languageAlternates={languageAlternates}
+  article={{
+    publishedTime,
+    ...(modifiedTime ? { modifiedTime } : {}),
+    authors: ["Agung Bahtiar"],
+    section: post.data.tags[0] || "Teknologi",
+    tags: post.data.tags,
+  }}
+  structuredData={postStructuredData}
+>
   <Header />
   
   <main id="top">
