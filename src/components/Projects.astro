@@ -11,11 +11,12 @@ const fallbackProjects = langProjects.length > 0 ? langProjects : allProjects.fi
 const projects = (fallbackProjects.length > 0 ? fallbackProjects : allProjects).sort((a, b) => a.data.order - b.data.order);
 const total = String(projects.length).padStart(2, '0');
 
-const artifacts: Record<string, string> = {
-  'isp-billing': `Partner Invoice -> Hono API -> PostgreSQL
-                        |-> MikroTik RouterOS (profile/sync)`,
-  'l2-ml-pathing': `Telemetry (MikroTik / Huawei / Juniper)
-   -> ML Path Scorer -> Best L2 Redundant Route`,
+const flows: Record<string, string[]> = {
+  'isp-billing': ['Partner Invoice', 'Hono API', 'PostgreSQL', 'RouterOS Sync'],
+  'olt-manager': ['NSH Native UI', 'TSX Bridge', 'OLT GPON/EPON', 'ONU Telemetry'],
+  'l2-ml-pathing': ['L2 Telemetry', 'Python ML Scorer', 'Best Failover Path'],
+  'network-alert': ['NOC Probes', 'Anomaly Detector', 'Instant Alert'],
+  'general-ledger': ['Journal Entry', 'Hono + PostgreSQL', 'Audit & Cash Flow'],
 };
 ---
 
@@ -26,15 +27,22 @@ const artifacts: Record<string, string> = {
     {projects.map((project, index) => {
       const idx = String(index + 1).padStart(2, '0');
       const key = project.id.replace(/^(en|id)\//, '').replace(/\.md$/, '');
-      const artifact = artifacts[key];
+      const flow = flows[key];
       return (
         <article class="proj">
           <span class="cap">{idx} / {total}</span>
           <div>
             <h3>{project.data.title}</h3>
             <p>{project.data.description}</p>
-            {artifact && (
-              <pre class="proj-artifact" aria-label={`${project.data.title} architecture output`}><code>{artifact}</code></pre>
+            {flow && (
+              <div class="proj-flow" role="img" aria-label={`${project.data.title} architecture flow: ${flow.join(' to ')}`}>
+                {flow.map((step, sIdx) => (
+                  <>
+                    <span class="flow-node cap">{step}</span>
+                    {sIdx < flow.length - 1 && <span class="flow-arrow cap" aria-hidden="true">&rarr;</span>}
+                  </>
+                ))}
+              </div>
             )}
             <div class="proj-meta">
               <span class="cap">{project.data.tags.join(', ')}.</span>
@@ -85,18 +93,26 @@ const artifacts: Record<string, string> = {
     line-height: 26px;
     overflow-wrap: break-word;
   }
-  .proj-artifact {
+  .proj-flow {
     margin-top: 16px;
-    padding: 12px 16px;
+    padding: 12px 14px;
     border: 1px solid var(--line);
-    background: color-mix(in srgb, var(--ink) 3%, transparent);
-    font-size: 13px;
-    line-height: 20px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     max-width: min(64ch, 100%);
-    width: 100%;
+  }
+  .flow-node {
     color: var(--ink);
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 4px 10px;
+    line-height: 18px;
+  }
+  .flow-arrow {
+    color: var(--mute);
   }
   .proj-meta {
     margin-top: 12px;
@@ -109,6 +125,8 @@ const artifacts: Record<string, string> = {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    padding: 0 6px;
+    margin-left: -6px;
     font-weight: 500;
     color: var(--ink);
   }
@@ -118,8 +136,9 @@ const artifacts: Record<string, string> = {
       gap: 6px 0;
       padding: 16px 0;
     }
-    .proj-artifact {
+    .proj-flow {
       padding: 10px 12px;
+      gap: 6px;
     }
   }
 </style>

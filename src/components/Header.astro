@@ -31,8 +31,24 @@ const idUrl = lang === 'id' ? currentPath : `/id${currentPath}`;
         <span class="mute">/</span>
         <a href={idUrl} class={lang === 'id' ? 'active-lang' : 'mute'}>ID</a>
       </span>
-      <button id="theme" type="button" aria-label={t('header.changePaper')}>Light</button>
-      <button id="menu-toggle" type="button" class="mobile-toggle" aria-label="Toggle navigation menu" aria-expanded="false">Menu</button>
+      <button
+        id="theme"
+        type="button"
+        aria-label={t('header.changePaper')}
+        data-label-light={t('header.theme.light')}
+        data-label-ivory={t('header.theme.ivory')}
+        data-label-dark={t('header.theme.dark')}
+      >{t('header.theme.light')}</button>
+      <button
+        id="menu-toggle"
+        type="button"
+        class="mobile-toggle"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        data-label-menu={t('header.menu')}
+        data-label-close={t('header.close')}
+      >{t('header.menu')}</button>
     </div>
   </div>
 
@@ -213,42 +229,65 @@ const idUrl = lang === 'id' ? currentPath : `/id${currentPath}`;
     return R.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   }
 
+  function themeLabel(t) {
+    if (!tb) return t[0].toUpperCase() + t.slice(1);
+    return tb.getAttribute("data-label-" + t) || (t[0].toUpperCase() + t.slice(1));
+  }
+
   function setT(t) {
     R.dataset.theme = t;
-    if (tb) tb.textContent = t[0].toUpperCase() + t.slice(1);
+    if (tb) tb.textContent = themeLabel(t);
     try {
       localStorage.setItem("theme", t);
     } catch (e) {}
   }
 
   if (tb) {
-    tb.textContent = cur()[0].toUpperCase() + cur().slice(1);
+    tb.textContent = themeLabel(cur());
     tb.onclick = function () {
       setT(themes[(themes.indexOf(cur()) + 1) % 3]);
     };
   }
 
   // Mobile menu toggle
+  var headerEl = document.querySelector("header");
   var menuBtn = document.getElementById("menu-toggle");
   var mobileNav = document.getElementById("mobile-nav");
   if (menuBtn && mobileNav) {
+    var menuLabel = menuBtn.getAttribute("data-label-menu") || "Menu";
+    var closeLabel = menuBtn.getAttribute("data-label-close") || "Close";
+
+    function setMenu(open) {
+      menuBtn.setAttribute("aria-expanded", String(open));
+      mobileNav.style.display = open ? "block" : "none";
+      menuBtn.textContent = open ? closeLabel : menuLabel;
+    }
+
     menuBtn.onclick = function () {
-      var isExpanded = menuBtn.getAttribute("aria-expanded") === "true";
-      var nextState = !isExpanded;
-      menuBtn.setAttribute("aria-expanded", String(nextState));
-      mobileNav.style.display = nextState ? "block" : "none";
-      menuBtn.textContent = nextState ? "Close" : "Menu";
+      setMenu(menuBtn.getAttribute("aria-expanded") !== "true");
     };
 
     // Close menu on link click
     var mLinks = mobileNav.querySelectorAll("a");
     for (var i = 0; i < mLinks.length; i++) {
       mLinks[i].addEventListener("click", function () {
-        menuBtn.setAttribute("aria-expanded", "false");
-        mobileNav.style.display = "none";
-        menuBtn.textContent = "Menu";
+        setMenu(false);
       });
     }
+
+    // Close menu on Escape or outside click
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menuBtn.getAttribute("aria-expanded") === "true") {
+        setMenu(false);
+        menuBtn.focus();
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (menuBtn.getAttribute("aria-expanded") === "true" && headerEl && !headerEl.contains(e.target)) {
+        setMenu(false);
+      }
+    });
   }
 
   function tick() {

@@ -28,6 +28,7 @@
   var img = null, tx = 0, ty = 0, mx = 0, my = 0;
   var B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   var vis = true, raf = 0, t0 = performance.now();
+  var inkRgb = [22, 22, 22];
 
   // Seamless half-drop tileable Batik Gajah Oling (Banyuwangi) intensity field
   var TW = 180, TH = 120;
@@ -240,11 +241,14 @@
     return [22, 22, 22];
   }
 
+  function updateInkRgb() {
+    inkRgb = getInkRgb();
+  }
+
   function draw(now) {
     if (!img || !cx || !ox) return;
     var t = now - t0, i = 0;
-    var rgb = getInkRgb();
-    var r = rgb[0], g = rgb[1], b = rgb[2];
+    var r = inkRgb[0], g = inkRgb[1], b = inkRgb[2];
     var d = img.data;
     mx += (tx - mx) * 0.08;
     my += (ty - my) * 0.08;
@@ -289,6 +293,7 @@
   }
 
   size();
+  updateInkRgb();
   draw(performance.now());
 
   if (window.ResizeObserver) {
@@ -315,10 +320,18 @@
     }
   }
 
-  // Redraw when theme changes
+  // Redraw when theme or system color scheme changes
   var observer = new MutationObserver(function () {
+    updateInkRgb();
     draw(performance.now());
   });
   observer.observe(R, { attributes: true, attributeFilter: ["data-theme"] });
+  var mq = matchMedia("(prefers-color-scheme: dark)");
+  if (mq.addEventListener) {
+    mq.addEventListener("change", function () {
+      updateInkRgb();
+      draw(performance.now());
+    });
+  }
 })();
 </script>

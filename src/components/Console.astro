@@ -37,8 +37,11 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
     >
       <div class="bar cap">
         <span>tty1</span>
-        <span class="desktop-hint">{t('console.hint')}</span>
-        <span class="mobile-hint">// type help</span>
+        <div class="bar-right">
+          <span class="desktop-hint">{t('console.hint')}</span>
+          <span class="mobile-hint">{t('console.mobileHint')}</span>
+          <button type="button" id="term-clear" class="term-clear cap">{t('console.clear')}</button>
+        </div>
       </div>
       <div id="out" role="log" aria-live="polite">{t('console.welcome')}
 </div>
@@ -46,6 +49,13 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
         <span class="mute">guest@0xab:~$</span>
         <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label={t('console.inputAria')} />
       </label>
+      <div class="term-chips" aria-label={t('console.quickAria')}>
+        <button type="button" class="term-chip cap" data-cmd="help">help</button>
+        <button type="button" class="term-chip cap" data-cmd="skills">skills</button>
+        <button type="button" class="term-chip cap" data-cmd="projects">projects</button>
+        <button type="button" class="term-chip cap" data-cmd="neofetch">neofetch</button>
+        <button type="button" class="term-chip cap" data-cmd="contact">contact</button>
+      </div>
     </div>
   </div>
 </section>
@@ -74,6 +84,54 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
     padding: 4px 16px;
     gap: 8px;
     min-width: 0;
+  }
+  .bar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .term-clear {
+    font: inherit;
+    font-size: 13px;
+    color: var(--mute);
+    background: none;
+    border: 1px solid var(--line);
+    padding: 0 10px;
+    min-height: 32px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .term-clear:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .term-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 16px;
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink) 2%, transparent);
+  }
+  .term-chip {
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: none;
+    border: 1px solid var(--line);
+    padding: 0 12px;
+    min-height: 44px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .term-chip:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
   }
   #out {
     height: 320px;
@@ -128,6 +186,13 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
       padding: 6px 12px;
       font-size: 13px;
     }
+    .term-clear {
+      min-height: 44px;
+      padding: 0 12px;
+    }
+    .term-chips {
+      padding: 8px 12px;
+    }
     .in {
       padding: 8px 12px;
     }
@@ -175,19 +240,19 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
       return (pData.name || "Agung Bahtiar") + ", " + (pData.role || "software engineer") + " and " + (pData.subrole || "system administrator") + ".";
     },
     about: function () {
-      return (pData.name || "Agung Bahtiar") + " [" + (pData.role || "Software Engineer") + " & " + (pData.subrole || "System Admin") + "]\nI build performant backend systems and design reliable, automated server environments.";
+      return (pData.name || "Agung Bahtiar") + " [" + (pData.role || "Software Engineer") + " & " + (pData.subrole || "Network Engineer") + "]\nBuilding Svelte, Astro, and Hono web apps alongside L2/L3 routing on MikroTik, Huawei, and Juniper.";
     },
     skills: function () {
-      return "Go, TypeScript, JavaScript, Python\nNode.js, Astro, Express, Fastify\nPostgreSQL, Redis, MongoDB, SQLite\nLinux (Ubuntu, Debian, RHEL), Docker, K3s, Nginx";
+      return "Languages:  JavaScript, TypeScript, PHP, Python\nFrontend:   Svelte, Astro, Native Shell (NSH)\nBackend:    Hono, Node.js, PostgreSQL, MySQL, SQLite\nNetwork:    MikroTik, Huawei, Juniper (L2/L3 routing)\nInfra:      Debian (bare-metal & Proxmox), Docker, Nginx";
     },
     stack: function () {
-      return "Go, TypeScript, JavaScript, Python\nPostgreSQL, Redis, MongoDB, SQLite\nLinux, Docker, K3s, Nginx, Caddy, HAProxy\nGitHub Actions, GitLab CI, AWS, GCP, DigitalOcean";
+      return "Web:        Svelte · Astro · Hono · PostgreSQL\nNative:     Native Shell (NSH) · TypeScript\nRouting:    MikroTik · Huawei · Juniper (L2/L3)\nInfra:      Debian · Proxmox · Docker · Nginx";
     },
     projects: function () {
-      return pData.projects || "0xProxy Gateway\nKubeWatch Dashboard\nShellVault CLI\nLogSieve Aggregator";
+      return pData.projects || "ISP Partner Billing & MikroTik Sync\nNative OLT Management App\nML Layer 2 Redundant Path Optimizer\nAutomated Network Alert System\nEnterprise General Ledger";
     },
     neofetch: function () {
-      return "  .____   ___ _____\n  |  _ \\ / _ \\_   _|\n  | | | | | | || |\n  | |_| | |_| || |\n  |____/ \\___/ |_|\nOS:      Astro Linux x86_64\nHost:    " + (pData.name || "Agung Bahtiar") + " Portfolio (0xab.my.id)\nUptime:  99.9% stable\nShell:   bash 5.2-interactive\nTheme:   " + curTheme();
+      return "  .____   ___ _____\n  |  _ \\ / _ \\_   _|\n  | | | | | | || |\n  | |_| | |_| || |\n  |____/ \\___/ |_|\nHost:     0xab.my.id (Banyuwangi, ID)\nRole:     " + (pData.role || "Software Engineer") + " & " + (pData.subrole || "Network Engineer") + "\nStack:    Svelte · Astro · Hono · PostgreSQL\nNetwork:  MikroTik · Huawei · Juniper\nInfra:    Debian · Proxmox · Docker\nTheme:    " + curTheme();
     },
     contact: function () {
       var lines = [];
@@ -209,6 +274,37 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
       return "";
     }
   };
+
+  function runCmd(v) {
+    if (!v) return;
+    if (history[history.length - 1] !== v) {
+      history.push(v);
+    }
+    hIdx = history.length;
+
+    say("guest@0xab:~$ " + v);
+    var p = v.split(/\s+/);
+    var f = C[p[0].toLowerCase()];
+    var r = f ? f(p[1]) : "Command not found: " + p[0] + ". Type help to list commands.";
+    if (r) say(r);
+  }
+
+  var clearBtn = document.getElementById("term-clear");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      C.clear();
+    });
+  }
+
+  var chips = term.querySelectorAll(".term-chip");
+  for (var ci = 0; ci < chips.length; ci++) {
+    chips[ci].addEventListener("click", function (e) {
+      e.stopPropagation();
+      var cName = this.getAttribute("data-cmd");
+      if (cName) runCmd(cName);
+    });
+  }
 
   cmd.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
@@ -243,21 +339,11 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
 
     var v = cmd.value.trim();
     cmd.value = "";
-    if (!v) return;
-
-    if (history[history.length - 1] !== v) {
-      history.push(v);
-    }
-    hIdx = history.length;
-
-    say("guest@0xab:~$ " + v);
-    var p = v.split(/\s+/);
-    var f = C[p[0].toLowerCase()];
-    var r = f ? f(p[1]) : "Command not found: " + p[0] + ". Type help to list commands.";
-    if (r) say(r);
+    runCmd(v);
   });
 
-  term.addEventListener("click", function () {
+  term.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("button")) return;
     if (!window.getSelection().toString()) {
       cmd.focus();
     }

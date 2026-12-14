@@ -13,7 +13,6 @@ if (!profileEntry) {
 if (!profileEntry) throw new Error("Profile content entry not found!");
 
 const { Content } = await render(profileEntry);
-const { stats } = profileEntry.data;
 ---
 
 <section class="wrap row" id="about">
@@ -23,16 +22,6 @@ const { stats } = profileEntry.data;
     <div class="prose">
       <Content />
     </div>
-    {stats && stats.length > 0 && (
-      <dl style="margin-top: 32px">
-        {stats.map((stat) => (
-          <div class="kv">
-            <dt>{stat.title}</dt>
-            <dd>{stat.description}</dd>
-          </div>
-        ))}
-      </dl>
-    )}
   </div>
 </section>
 
