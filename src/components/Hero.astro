@@ -1,25 +1,15 @@
 ---
-import { getCollection } from 'astro:content';
 import DitherBackground from './DitherBackground.astro';
+import { getProfile } from '../lib/content';
 import { getLangFromUrl, useTranslations, useTranslatedPath } from '../i18n/utils';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 
-const allProfiles = await getCollection('profile');
-let profileEntry = allProfiles.find(p => p.id === `${lang}/about`);
-if (!profileEntry) {
-  profileEntry = allProfiles.find(p => p.id === 'en/about') || allProfiles[0];
-}
-const profile = profileEntry?.data;
+const { data: profile } = await getProfile(lang);
 
-const roleHeading = lang === 'id'
-  ? "Software Engineer & Network Engineer"
-  : "Software Engineer & Network Engineer";
-const tagline = profile?.tagline || (lang === 'id'
-  ? "Membangun aplikasi web dengan Svelte, Astro, dan Hono, serta mengelola jaringan L2/L3 dan server Debian di atas MikroTik, Huawei, dan Juniper."
-  : "Building web applications with Svelte, Astro, and Hono, alongside reliable L2/L3 networks and Debian servers across MikroTik, Huawei, and Juniper.");
+const roleHeading = `${profile.role} & ${profile.subRole}`;
 ---
 
 <div class="hero-wrapper">
@@ -28,7 +18,7 @@ const tagline = profile?.tagline || (lang === 'id'
     <div class="hero-main">
       <p class="status cap"><i></i>{t('hero.status')}</p>
       <h1 id="name">{roleHeading}</h1>
-      <p class="lead">{tagline}</p>
+      <p class="lead">{profile.tagline}</p>
       <div class="btn-row">
         <a class="btn btn--primary" href={translatePath('#contact')}>{t('hero.ctaPrimary')}</a>
         <a class="btn btn--secondary" href={translatePath('#projects')}>{t('hero.ctaSecondary')}</a>

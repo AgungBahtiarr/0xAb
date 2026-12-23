@@ -1,14 +1,11 @@
 ---
-import { getCollection } from 'astro:content';
+import { getProjects, getSlug } from '../lib/content';
 import { getLangFromUrl, useTranslations } from '../i18n/utils';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-const allProjects = await getCollection('projects');
-const langProjects = allProjects.filter(p => p.id.startsWith(`${lang}/`));
-const fallbackProjects = langProjects.length > 0 ? langProjects : allProjects.filter(p => p.id.startsWith('en/'));
-const projects = (fallbackProjects.length > 0 ? fallbackProjects : allProjects).sort((a, b) => a.data.order - b.data.order);
+const projects = await getProjects(lang);
 const total = String(projects.length).padStart(2, '0');
 
 const flows: Record<string, string[]> = {
@@ -23,11 +20,10 @@ const flows: Record<string, string[]> = {
 <section class="wrap row" id="projects">
   <aside><span class="cap">{t('projects.aside')}</span></aside>
   <div>
-    <h2>{t('projects.heading')}</h2>
+    <h2 class="section-title">{t('projects.heading')}</h2>
     {projects.map((project, index) => {
       const idx = String(index + 1).padStart(2, '0');
-      const key = project.id.replace(/^(en|id)\//, '').replace(/\.md$/, '');
-      const flow = flows[key];
+      const flow = flows[getSlug(project.id)];
       return (
         <article class="proj">
           <span class="cap">{idx} / {total}</span>
@@ -60,13 +56,6 @@ const flows: Record<string, string[]> = {
 </section>
 
 <style>
-  h2 {
-    font-weight: 500;
-    font-size: 24px;
-    line-height: 32px;
-    letter-spacing: -0.01em;
-    margin-bottom: 24px;
-  }
   .proj {
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr);

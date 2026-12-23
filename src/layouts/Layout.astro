@@ -1,9 +1,9 @@
 ---
 import "../styles/global.css";
-import { getCollection } from 'astro:content';
 import { SEO } from 'astro-seo';
 import '@fontsource-variable/geist-mono';
 
+import { getProfile } from '../lib/content';
 import { getLangFromUrl } from '../i18n/utils';
 
 interface Props {
@@ -29,16 +29,11 @@ interface Props {
 }
 
 const lang = getLangFromUrl(Astro.url);
-const allProfiles = await getCollection('profile');
-let profileEntry = allProfiles.find(p => p.id === `${lang}/about`);
-if (!profileEntry) {
-  profileEntry = allProfiles.find(p => p.id === 'en/about') || allProfiles[0];
-}
-const profile = profileEntry?.data;
+const { data: profile } = await getProfile(lang);
 
 const {
-  title = profile ? `${profile.name} — ${profile.role} & ${profile.subRole}` : "Agung Bahtiar — Software Engineer & Network Engineer",
-  description = profile?.tagline || "Software & network engineer in Banyuwangi. Building Svelte, Astro, and Hono apps alongside L2/L3 routing on MikroTik, Huawei, and Juniper.",
+  title = `${profile.name} — ${profile.role} & ${profile.subRole}`,
+  description = profile.tagline,
   image,
   imageAlt,
   imageWidth,
@@ -54,14 +49,15 @@ const {
 
 const siteUrl = Astro.site ?? Astro.url;
 const canonicalURL = new URL(Astro.url.pathname, siteUrl).toString();
-const defaultImagePath = "/logo/logo-dark.png";
+const defaultImagePath = "/og-image.png";
+const logoPath = "/logo/logo-dark.png";
 const isDefaultImage = !image;
 const resolvedImage = image ?? defaultImagePath;
 const ogImageURL = new URL(resolvedImage, siteUrl).toString();
-const resolvedImageWidth = imageWidth ?? (isDefaultImage ? 626 : undefined);
-const resolvedImageHeight = imageHeight ?? (isDefaultImage ? 165 : undefined);
+const resolvedImageWidth = imageWidth ?? (isDefaultImage ? 1200 : undefined);
+const resolvedImageHeight = imageHeight ?? (isDefaultImage ? 630 : undefined);
 const resolvedImageType = isDefaultImage ? "image/png" : undefined;
-const resolvedImageAlt = imageAlt ?? `${title} — ${profile?.name || "Agung Bahtiar"}`;
+const resolvedImageAlt = imageAlt ?? `${title} — ${profile.name}`;
 
 function extractTwitterHandle(url?: string): string | undefined {
   if (!url) return undefined;
@@ -75,7 +71,7 @@ function extractTwitterHandle(url?: string): string | undefined {
   }
 }
 
-const twitterHandle = extractTwitterHandle(profile?.twitter);
+const twitterHandle = extractTwitterHandle(profile.twitter);
 
 const ogLocaleMap: Record<string, string> = {
   en: "en_US",
@@ -131,16 +127,16 @@ const mergedKeywords = Array.from(new Set([...keywords, ...defaultKeywords]));
 
 const personSchema = {
   "@type": "Person",
-  name: profile?.name || "Agung Bahtiar",
+  name: profile.name,
   alternateName: "0xAb",
   url: siteUrl.toString(),
-  image: new URL(defaultImagePath, siteUrl).toString(),
+  image: new URL(logoPath, siteUrl).toString(),
   sameAs: [
-    profile?.twitter,
-    profile?.linkedin,
-    profile?.github,
+    profile.twitter,
+    profile.linkedin,
+    profile.github,
   ].filter(Boolean),
-  jobTitle: profile ? `${profile.role} & ${profile.subRole}` : "Software Engineer & Network Engineer",
+  jobTitle: `${profile.role} & ${profile.subRole}`,
   description,
   address: {
     "@type": "PostalAddress",
@@ -221,7 +217,7 @@ const jsonLdGraph = {
       extend={{
         meta: [
           { name: "generator", content: Astro.generator },
-          { name: "author", content: profile?.name || "Agung Bahtiar" },
+          { name: "author", content: profile.name },
           { name: "keywords", content: mergedKeywords.join(", ") },
           { name: "theme-color", content: "#f6f6f5", media: "(prefers-color-scheme: light)" },
           { name: "theme-color", content: "#1c1c1b", media: "(prefers-color-scheme: dark)" },

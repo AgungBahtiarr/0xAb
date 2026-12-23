@@ -15,7 +15,7 @@ const translatePath = useTranslatedPath(lang);
   noindex
   nofollow
 >
-  <Header />
+  <Header langPaths={{ en: '/', id: '/id/' }} />
 
   <main id="top">
     <section class="wrap row not-found">
@@ -29,7 +29,7 @@ const translatePath = useTranslatedPath(lang);
         </p>
         <div class="btn-row">
           <a class="btn btn--primary" href={translatePath('/')}>{t('notFound.home')}</a>
-          <a class="btn btn--secondary" href={translatePath('/blog')}>{t('notFound.blog')}</a>
+          <a class="btn btn--secondary" href={translatePath('/blog/')}>{t('notFound.blog')}</a>
         </div>
       </div>
     </section>

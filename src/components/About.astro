@@ -1,24 +1,19 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getProfile } from '../lib/content';
 import { getLangFromUrl, useTranslations } from '../i18n/utils';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-const allProfiles = await getCollection('profile');
-let profileEntry = allProfiles.find(p => p.id === `${lang}/about`);
-if (!profileEntry) {
-  profileEntry = allProfiles.find(p => p.id === 'en/about') || allProfiles[0];
-}
-if (!profileEntry) throw new Error("Profile content entry not found!");
-
+const profileEntry = await getProfile(lang);
 const { Content } = await render(profileEntry);
 ---
 
 <section class="wrap row" id="about">
   <aside><span class="cap">{t('about.aside')}</span></aside>
   <div>
-    <h2>{t('about.heading')}</h2>
+    <h2 class="section-title">{t('about.heading')}</h2>
     <div class="prose">
       <Content />
     </div>
@@ -26,13 +21,6 @@ const { Content } = await render(profileEntry);
 </section>
 
 <style>
-  h2 {
-    font-weight: 500;
-    font-size: 24px;
-    line-height: 32px;
-    letter-spacing: -0.01em;
-    margin-bottom: 24px;
-  }
   .prose {
     max-width: 64ch;
     font-size: 16px;
@@ -43,11 +31,6 @@ const { Content } = await render(profileEntry);
     margin-top: 16px;
   }
   @media (max-width: 640px) {
-    h2 {
-      font-size: 22px;
-      line-height: 30px;
-      margin-bottom: 16px;
-    }
     .prose {
       font-size: 16px;
       line-height: 26px;

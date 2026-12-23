@@ -3,6 +3,7 @@ title: "Debian 13 Server: Installation, Essential Hardening, and Repository Conf
 pubDate: "2026-07-23"
 description: "A complete step-by-step guide to installing Debian 13 (Trixie) Server, configuring the new DEB822 repository format, and applying essential post-install hardening."
 tags: ["linux", "debian", "sysadmin", "security"]
+updatedDate: "2026-12-23"
 draft: false
 ---
 
@@ -121,8 +122,7 @@ This is the most critical server configuration step. To ensure a lightweight, se
   └──────────────────────────────────────────────────────────────────┘
 ```
 
-> [!IMPORTANT]
-> Disabling the Desktop Environment keeps the server footprint minimal, reducing memory overhead and limiting the security attack surface.
+> **Important:** Disabling the Desktop Environment keeps the server footprint minimal, reducing memory overhead and limiting the security attack surface.
 
 ---
 
@@ -133,10 +133,10 @@ Traditionally, APT configurations were stored in `/etc/apt/sources.list` using a
 The DEB822 format is cleaner, structured like a configuration block, and allows you to specify secure keys and architectures per repository easily.
 
 ### Step 1: Open the new Repository Config
-Log in to your server and open the sources configuration:
+Log in to your server as root (or run `su -`) and open the sources configuration. `sudo` is set up later, in section 3:
 
 ```bash
-sudo nano /etc/apt/sources.list.d/debian.sources
+nano /etc/apt/sources.list.d/debian.sources
 ```
 
 ### Step 2: Edit or Define the Repositories
@@ -145,7 +145,7 @@ Here is a production-ready repository layout for **Debian 13 (Trixie)**:
 ```ini
 Types: deb
 URIs: http://deb.debian.org/debian/
-Suites: trixie trixie-updates trixie-proposed-updates
+Suites: trixie trixie-updates
 Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
@@ -165,7 +165,7 @@ Save the file (`Ctrl+O`, `Enter`) and exit (`Ctrl+X`).
 Update your package index to apply the new repositories:
 
 ```bash
-sudo apt update && sudo apt upgrade -y
+apt update && apt upgrade -y
 ```
 
 ---
@@ -194,6 +194,7 @@ Generating an SSH key pair on your local computer is a prerequisite for disablin
 
 ```bash
 # On your LOCAL computer
+ssh-keygen -t ed25519   # skip this if you already have a key
 ssh-copy-id -p 22 agungb@your_server_ip
 ```
 
@@ -230,8 +231,7 @@ Restart the SSH service:
 sudo systemctl restart ssh
 ```
 
-> [!CAUTION]
-> Do not close your current terminal session until you have successfully tested the new configuration on Port 2222 in a separate window!
+> **Caution:** Do not close your current terminal session until you have successfully tested the new configuration on Port 2222 in a separate window!
 
 ---
 

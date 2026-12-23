@@ -1,13 +1,19 @@
 ---
-import { getLangFromUrl, useTranslations, useTranslatedPath } from '../i18n/utils';
+import { getLangFromUrl, useTranslations, useTranslatedPath, type Lang } from '../i18n/utils';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const translatePath = useTranslatedPath(lang);
 
+interface Props {
+  /** Language switch targets, for pages without a one-to-one translation. */
+  langPaths?: Partial<Record<Lang, string>>;
+}
+
 const currentPath = Astro.url.pathname;
-const enUrl = lang === 'en' ? currentPath : currentPath.replace(/^\/id/, '') || '/';
-const idUrl = lang === 'id' ? currentPath : `/id${currentPath}`;
+const { langPaths } = Astro.props;
+const enUrl = langPaths?.en ?? (lang === 'en' ? currentPath : currentPath.replace(/^\/id/, '') || '/');
+const idUrl = langPaths?.id ?? (lang === 'id' ? currentPath : `/id${currentPath}`);
 ---
 
 <header>
@@ -20,7 +26,7 @@ const idUrl = lang === 'id' ? currentPath : `/id${currentPath}`;
       <a href={translatePath('#expertise')}>{t('nav.expertise')}</a>
       <a href={translatePath('#projects')}>{t('nav.projects')}</a>
       <a href={translatePath('#console')}>{t('nav.console')}</a>
-      <a href={translatePath('/blog')}>{t('nav.blog')}</a>
+      <a href={translatePath('/blog/')}>{t('nav.blog')}</a>
       <a href={translatePath('#contact')}>{t('nav.contact')}</a>
     </nav>
     
@@ -59,7 +65,7 @@ const idUrl = lang === 'id' ? currentPath : `/id${currentPath}`;
       <a href={translatePath('#expertise')} class="m-link">02 · {t('nav.expertise')}</a>
       <a href={translatePath('#projects')} class="m-link">03 · {t('nav.projects')}</a>
       <a href={translatePath('#console')} class="m-link">04 · {t('nav.console')}</a>
-      <a href={translatePath('/blog')} class="m-link">05 · {t('nav.blog')}</a>
+      <a href={translatePath('/blog/')} class="m-link">05 · {t('nav.blog')}</a>
       <a href={translatePath('#contact')} class="m-link">06 · {t('nav.contact')}</a>
     </div>
   </nav>
@@ -236,7 +242,6 @@ const idUrl = lang === 'id' ? currentPath : `/id${currentPath}`;
 
   function setT(t) {
     R.dataset.theme = t;
-    if (tb) tb.textContent = themeLabel(t);
     try {
       localStorage.setItem("theme", t);
     } catch (e) {}
@@ -247,6 +252,10 @@ const idUrl = lang === 'id' ? currentPath : `/id${currentPath}`;
     tb.onclick = function () {
       setT(themes[(themes.indexOf(cur()) + 1) % 3]);
     };
+    // Keep the label in sync when the theme is changed elsewhere (e.g. the console)
+    new MutationObserver(function () {
+      tb.textContent = themeLabel(cur());
+    }).observe(R, { attributes: true, attributeFilter: ["data-theme"] });
   }
 
   // Mobile menu toggle

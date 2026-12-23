@@ -3,6 +3,7 @@ title: "Server Debian 13: Instalasi, Pengamanan Esensial, dan Konfigurasi Reposi
 pubDate: "2026-07-23"
 description: "Panduan lengkap langkah-demi-langkah menginstal Server Debian 13 (Trixie), mengonfigurasi format repositori DEB822 baru, dan menerapkan pengamanan awal pasca-instalasi."
 tags: ["linux", "debian", "sysadmin", "security"]
+updatedDate: "2026-12-23"
 draft: false
 ---
 
@@ -121,8 +122,7 @@ Ini adalah langkah paling penting. Agar server tetap ringan dan aman, pastikan u
   └──────────────────────────────────────────────────────────────────┘
 ```
 
-> [!IMPORTANT]
-> Menonaktifkan antarmuka desktop menjaga beban memori server tetap minimal, menghemat RAM, dan mengurangi celah potensi serangan keamanan.
+> **Penting:** Menonaktifkan antarmuka desktop menjaga beban memori server tetap minimal, menghemat RAM, dan mengurangi celah potensi serangan keamanan.
 
 ---
 
@@ -133,10 +133,10 @@ Secara tradisional, konfigurasi APT disimpan di `/etc/apt/sources.list` mengguna
 Format DEB822 ini lebih bersih, terstruktur seperti blok konfigurasi, dan memungkinkan Anda menentukan kunci keamanan serta arsitektur per repositori dengan mudah.
 
 ### Langkah 1: Buka Konfigurasi Repositori Baru
-Masuk ke server Anda dan buka berkas konfigurasi repositori:
+Masuk ke server Anda sebagai root (atau jalankan `su -`) dan buka berkas konfigurasi repositori. `sudo` baru disiapkan di bagian 3:
 
 ```bash
-sudo nano /etc/apt/sources.list.d/debian.sources
+nano /etc/apt/sources.list.d/debian.sources
 ```
 
 ### Langkah 2: Edit atau Definisikan Repositori
@@ -145,7 +145,7 @@ Berikut adalah tata letak repositori siap produksi untuk **Debian 13 (Trixie)**:
 ```ini
 Types: deb
 URIs: http://deb.debian.org/debian/
-Suites: trixie trixie-updates trixie-proposed-updates
+Suites: trixie trixie-updates
 Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 
@@ -165,7 +165,7 @@ Simpan berkas (`Ctrl+O`, `Enter`) dan keluar (`Ctrl+X`).
 Perbarui daftar paket sistem Anda untuk menerapkan repositori baru:
 
 ```bash
-sudo apt update && sudo apt upgrade -y
+apt update && apt upgrade -y
 ```
 
 ---
@@ -193,7 +193,8 @@ Keluar dari root dan masuk kembali menggunakan user biasa Anda agar perubahan gr
 Gunakan kunci SSH dari komputer lokal Anda untuk disalin ke server untuk menghindari penggunaan kata sandi biasa yang kurang aman:
 
 ```bash
-# Di jalankan di komputer LOKAL Anda
+# Jalankan di komputer LOKAL Anda
+ssh-keygen -t ed25519   # lewati jika sudah punya kunci
 ssh-copy-id -p 22 agungb@ip_server_anda
 ```
 
@@ -230,8 +231,7 @@ Mulai ulang layanan SSH:
 sudo systemctl restart ssh
 ```
 
-> [!CAUTION]
-> Jangan tutup sesi terminal Anda saat ini sampai Anda berhasil menguji login baru menggunakan Port 2222 di jendela terminal terpisah!
+> **Perhatian:** Jangan tutup sesi terminal Anda saat ini sampai Anda berhasil menguji login baru menggunakan Port 2222 di jendela terminal terpisah!
 
 ---
 

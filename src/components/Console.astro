@@ -1,39 +1,64 @@
 ---
-import { getCollection } from 'astro:content';
+import { skills } from '../data/skills';
+import { getProfile, getProjects } from '../lib/content';
 import { getLangFromUrl, useTranslations } from '../i18n/utils';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-const allProfiles = await getCollection('profile');
-let profileEntry = allProfiles.find(p => p.id === `${lang}/about`);
-if (!profileEntry) {
-  profileEntry = allProfiles.find(p => p.id === 'en/about') || allProfiles[0];
-}
-const profile = profileEntry?.data;
+const { data: profile } = await getProfile(lang);
+const projects = await getProjects(lang);
+const roles = `${profile.role} & ${profile.subRole}`;
 
-const allProjects = await getCollection('projects');
-const langProjects = allProjects.filter(p => p.id.startsWith(`${lang}/`));
-const sortedProjects = (langProjects.length > 0 ? langProjects : allProjects.filter(p => p.id.startsWith('en/'))).sort((a, b) => a.data.order - b.data.order);
-
-const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
+// Command output is rendered at build time; the script only looks it up.
+// {theme} and {cmd} are filled in by the script.
+const config = {
+  output: {
+    help: t('console.help'),
+    whoami: `${profile.name}, ${profile.role} ${t('console.and')} ${profile.subRole}.`,
+    about: `${profile.name} [${roles}]\n${profile.tagline}`,
+    skills: skills[lang].map(({ dt, dd }) => `${dt}:\n  ${dd}`).join('\n'),
+    stack: [
+      'Web:        Svelte · Astro · Hono · PostgreSQL',
+      'Native:     Native Shell (NSH) · TypeScript',
+      'Routing:    MikroTik · Huawei · Juniper (L2/L3)',
+      'Infra:      Debian · Proxmox · Docker · Nginx',
+    ].join('\n'),
+    projects: projects.map((p) => p.data.title).join('\n'),
+    neofetch: [
+      '  .____   ___ _____',
+      '  |  _ \\ / _ \\_   _|',
+      '  | | | | | | || |',
+      '  | |_| | |_| || |',
+      '  |____/ \\___/ |_|',
+      'Host:     0xab.my.id (Banyuwangi, ID)',
+      `Role:     ${roles}`,
+      'Stack:    Svelte · Astro · Hono · PostgreSQL',
+      'Network:  MikroTik · Huawei · Juniper',
+      'Infra:    Debian · Proxmox · Docker',
+      'Theme:    {theme}',
+    ].join('\n'),
+    contact: [
+      `LinkedIn  ${profile.linkedin}`,
+      `GitHub    ${profile.github}`,
+      ...(profile.twitter ? [`X         ${profile.twitter}`] : []),
+    ].join('\n'),
+    email: `Email: ${profile.email}`,
+  },
+  themeUsage: t('console.themeUsage'),
+  themeSet: t('console.themeSet'),
+  notFound: t('console.notFound'),
+};
 ---
 
 <section class="wrap row" id="console">
   <aside><span class="cap">{t('console.aside')}</span></aside>
   <div>
-    <h2>{t('console.heading')}</h2>
+    <h2 class="section-title">{t('console.heading')}</h2>
     <div
       class="term"
       id="term"
-      data-name={profile?.name || "Agung Bahtiar"}
-      data-role={profile?.role || "Software Engineer"}
-      data-subrole={profile?.subRole || "System Admin"}
-      data-email={profile?.email || ""}
-      data-github={profile?.github || "https://github.com/AgungBahtiarr"}
-      data-linkedin={profile?.linkedin || "https://www.linkedin.com/in/0xab/"}
-      data-twitter={profile?.twitter || "https://x.com/agungberkah12"}
-      data-projects={projectTitles}
+      data-config={JSON.stringify(config)}
     >
       <div class="bar cap">
         <span>tty1</span>
@@ -61,13 +86,6 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
 </section>
 
 <style>
-  h2 {
-    font-weight: 500;
-    font-size: 24px;
-    line-height: 32px;
-    letter-spacing: -0.01em;
-    margin-bottom: 24px;
-  }
   .term {
     border: 1px solid var(--line);
     cursor: text;
@@ -207,13 +225,12 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
   var term = document.getElementById("term");
   var out = document.getElementById("out");
   var cmd = document.getElementById("cmd");
-  var tb = document.getElementById("theme");
   var R = document.documentElement;
   var themes = ["light", "ivory", "dark"];
 
   if (!term || !out || !cmd) return;
 
-  var pData = term.dataset;
+  var config = JSON.parse(term.dataset.config);
   var history = [];
   var hIdx = -1;
 
@@ -223,7 +240,6 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
 
   function setPaper(t) {
     R.dataset.theme = t;
-    if (tb) tb.textContent = t[0].toUpperCase() + t.slice(1);
     try { localStorage.setItem("theme", t); } catch (e) {}
   }
 
@@ -232,48 +248,26 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
     out.scrollTop = out.scrollHeight;
   }
 
-  var C = {
-    help: function () {
-      return "help      list commands\nwhoami    who runs this server\nabout     brief overview\nskills    technical competencies\nstack     languages and tools\nprojects  what I built\nneofetch  server diagnostic\ncontact   where to find me\nemail     primary email\ntheme X   light, ivory or dark\nclear     empty the screen";
-    },
-    whoami: function () {
-      return (pData.name || "Agung Bahtiar") + ", " + (pData.role || "software engineer") + " and " + (pData.subrole || "system administrator") + ".";
-    },
-    about: function () {
-      return (pData.name || "Agung Bahtiar") + " [" + (pData.role || "Software Engineer") + " & " + (pData.subrole || "Network Engineer") + "]\nBuilding Svelte, Astro, and Hono web apps alongside L2/L3 routing on MikroTik, Huawei, and Juniper.";
-    },
-    skills: function () {
-      return "Languages:  JavaScript, TypeScript, PHP, Python\nFrontend:   Svelte, Astro, Native Shell (NSH)\nBackend:    Hono, Node.js, PostgreSQL, MySQL, SQLite\nNetwork:    MikroTik, Huawei, Juniper (L2/L3 routing)\nInfra:      Debian (bare-metal & Proxmox), Docker, Nginx";
-    },
-    stack: function () {
-      return "Web:        Svelte · Astro · Hono · PostgreSQL\nNative:     Native Shell (NSH) · TypeScript\nRouting:    MikroTik · Huawei · Juniper (L2/L3)\nInfra:      Debian · Proxmox · Docker · Nginx";
-    },
-    projects: function () {
-      return pData.projects || "ISP Partner Billing & MikroTik Sync\nNative OLT Management App\nML Layer 2 Redundant Path Optimizer\nAutomated Network Alert System\nEnterprise General Ledger";
-    },
-    neofetch: function () {
-      return "  .____   ___ _____\n  |  _ \\ / _ \\_   _|\n  | | | | | | || |\n  | |_| | |_| || |\n  |____/ \\___/ |_|\nHost:     0xab.my.id (Banyuwangi, ID)\nRole:     " + (pData.role || "Software Engineer") + " & " + (pData.subrole || "Network Engineer") + "\nStack:    Svelte · Astro · Hono · PostgreSQL\nNetwork:  MikroTik · Huawei · Juniper\nInfra:    Debian · Proxmox · Docker\nTheme:    " + curTheme();
-    },
-    contact: function () {
-      var lines = [];
-      if (pData.linkedin) lines.push("LinkedIn  " + pData.linkedin);
-      if (pData.github) lines.push("GitHub    " + pData.github);
-      if (pData.twitter) lines.push("X         " + pData.twitter);
-      return lines.join("\n");
-    },
-    email: function () {
-      return pData.email ? "Email: " + pData.email : "Email not configured.";
-    },
-    theme: function (a) {
-      if (themes.indexOf(a) < 0) return "Usage: theme light, ivory or dark.";
-      setPaper(a);
-      return "Paper set to " + a + ".";
-    },
-    clear: function () {
-      out.textContent = "";
+  function clear() {
+    out.textContent = "";
+  }
+
+  function run(name, arg) {
+    if (name === "clear") {
+      clear();
       return "";
     }
-  };
+    if (name === "theme") {
+      if (themes.indexOf(arg) < 0) return config.themeUsage;
+      setPaper(arg);
+      return config.themeSet.replace("{theme}", arg);
+    }
+    if (Object.prototype.hasOwnProperty.call(config.output, name)) {
+      return config.output[name].replace("{theme}", curTheme());
+    }
+    // A function replacement keeps "$&" and similar input literal
+    return config.notFound.replace("{cmd}", function () { return name; });
+  }
 
   function runCmd(v) {
     if (!v) return;
@@ -284,8 +278,7 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
 
     say("guest@0xab:~$ " + v);
     var p = v.split(/\s+/);
-    var f = C[p[0].toLowerCase()];
-    var r = f ? f(p[1]) : "Command not found: " + p[0] + ". Type help to list commands.";
+    var r = run(p[0].toLowerCase(), p[1]);
     if (r) say(r);
   }
 
@@ -293,7 +286,7 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
   if (clearBtn) {
     clearBtn.addEventListener("click", function (e) {
       e.stopPropagation();
-      C.clear();
+      clear();
     });
   }
 
@@ -313,7 +306,7 @@ const projectTitles = sortedProjects.map(p => p.data.title).join('\n');
     }
     if (e.ctrlKey && e.key.toLowerCase() === "l") {
       e.preventDefault();
-      C.clear();
+      clear();
       return;
     }
     if (e.key === "ArrowUp") {

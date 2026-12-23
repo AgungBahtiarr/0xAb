@@ -10,16 +10,10 @@ const profile = defineCollection({
     role: z.string(),
     subRole: z.string(),
     tagline: z.string(),
-    availability: z.string(),
-    location: z.string(),
     email: z.string(),
     github: z.string(),
     linkedin: z.string(),
     twitter: z.string().optional(),
-    stats: z.array(z.object({
-      title: z.string(),
-      description: z.string(),
-    })),
   })
 });
 

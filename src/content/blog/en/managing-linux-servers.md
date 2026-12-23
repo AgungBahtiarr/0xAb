@@ -1,8 +1,9 @@
 ---
 title: "Automating Linux Server Deployments"
 pubDate: "2026-07-04"
-description: "Best practices for automating secure Linux server setups, configuring UFW firewalls, SSH key access, Nginx reverse proxies, and fail2ban."
+description: "Best practices for automating secure Linux server setups, configuring UFW firewalls, SSH key access, and Nginx reverse proxies."
 tags: ["linux", "sysadmin", "devops", "security"]
+updatedDate: "2026-12-23"
 draft: false
 ---
 As a System Administrator, I love automation. Setting up a new server manually is error-prone and time-consuming. In this post, I share my standard checklist for hardening a fresh Ubuntu server.
@@ -39,8 +40,11 @@ Use Nginx to reverse proxy traffic to backend services securely.
 ```nginx
 server {
     listen 443 ssl;
-    server_name api.0xab.tech;
-    
+    server_name api.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/api.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.example.com/privkey.pem;
+
     location / {
         proxy_pass http://localhost:8080;
         proxy_set_header Host $host;
